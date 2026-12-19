@@ -1,124 +1,134 @@
-# Analysing Condorcet's Jury Theorem using ABMs
+# Analysing Condorcet's Jury Theorem using Agent-Based Modelling
 
-An honours thesis research project for PE4401P investigating the robustness of **Condorcet's Jury Theorem (CJT)** when voters communicate, share evidence, and develop informationally dependent judgments.
+An honours thesis research prototype investigating whether the epistemic reliability of majority voting persists when voters communicate and become informationally dependent.
 
-> **Project status:** Research and prototype development. The scientific simulation and experimental results described below are planned; they are not yet validated findings.
+> **Status:** All six planned phases have runnable code and automated checks. The model is a **stylised research prototype**, not an empirically validated account of elections. Numerical results are conditional on the model's assumptions.
 
 ## Research question
 
 **How do different mechanisms of information sharing affect the epistemic reliability of majority voting when the classical independence assumption is relaxed?**
 
-The project compares independent voting with two stylised forms of evidence exchange: agents that count repeated messages as new evidence and agents that track evidence provenance to avoid double-counting.
+The central comparison is between independent voters, naïve evidence sharing (repeated messages counted again), and source-aware sharing (each evidence ID counted once).
 
-## Background
+## Getting started
 
-In the classical CJT, an odd-sized jury makes a binary decision with one objectively correct answer. If each voter is independently correct with the same probability (p > 0.5), the probability of a correct majority approaches 1 as the jury grows.
-
-However, real-world judgments may not be independent: people encounter common sources, share evidence, and influence one another. This project uses an agent-based model to examine the consequences of such mechanisms **within a specified simulated environment**, rather than claiming to prove or disprove CJT or to predict real elections.
-
-## Research objectives
-
-1. **Verify the implementation:** reproduce classical CJT probabilities under homogeneous, conditionally independent voting.
-2. **Relax independence:** allow agents to communicate through a social network.
-3. **Compare information-processing rules:** independent voting, naive evidence sharing, and source-aware evidence sharing.
-4. **Evaluate epistemic performance:** measure majority accuracy, individual accuracy, error correlations, and belief confidence.
-5. **Test robustness:** vary population size, signal reliability, communication rounds, and network configuration.
-
-## Proposed model
-
-Each simulated election will:
-
-1. Sample a hidden binary state of the world.
-2. Initialise agents with priors, private-signal reliability, and network connections.
-3. Generate conditionally independent private signals with unique evidence identifiers.
-4. Update agents' beliefs using Bayesian log-odds.
-5. Optionally run synchronous communication rounds, according to the selected evidence-sharing rule.
-6. Convert final credences into binary votes and apply simple majority rule.
-7. Record accuracy and dependence measures.
-8. Repeat across Monte Carlo trials and parameter configurations.
-
-For a symmetric binary signal (s in {0,1}) with reliability (q), a Bayesian log-odds update is
-
-$$ L_i(t+1) = L_i(t) + (2s-1)\log\frac{q}{1-q} $$
-
-Adding multiple signal contributions in this form assumes the relevant conditional-independence structure. The proposed experiments specifically examine the consequences of violating that assumption through repeated evidence.
-
-### Experimental conditions
-
-| Condition | Communication | Evidence handling |
-| --- | --- | --- |
-| Independent baseline | None | Private signals only |
-| Naive sharing | Network-based | Repeated transmissions may be counted again |
-| Source-aware sharing | Network-based | Previously seen evidence identifiers are not counted again |
-
-### Planned metrics
-
-- **Collective accuracy:** fraction of simulated elections in which the majority matches the true state.
-- **Individual accuracy:** fraction of agent votes that match the true state, measured before and after communication.
-- **Error correlations:** dependence between agents' mistakes, estimated across repeated elections.
-- **Belief confidence and calibration:** how certainty relates to correctness.
-- **Evidence redundancy:** how often information is retransmitted without introducing a distinct source.
-
-## Proposed repository layout
-
-```text
-condorcet-jury-theorem-abm/
-├── README.md
-├── LICENSE.md
-├── .gitignore
-├── requirements.txt          # add when dependencies are finalised
-├── src/
-│   └── condorcet_abm/
-│       ├── agents.py
-│       ├── evidence.py
-│       ├── networks.py
-│       ├── model.py
-│       └── metrics.py
-├── experiments/
-├── tests/
-├── docs/
-├── prototypes/
-└── results/                  # generated outputs; generally not committed
-```
-
-The directories above are **proposed**, not files already included in this starter repository.
-
-## Getting started (once the model is implemented)
-
-```bash
-python -m venv .venv
-```
-
-Activate the environment:
-
-```bash
-# macOS / Linux
-source .venv/bin/activate
-
-# Windows PowerShell
-.venv\Scripts\Activate.ps1
-```
-
-When `requirements.txt` is added:
+Requires Python 3.10+ with Tkinter available (usually included on Windows and macOS; some Linux distributions require `python3-tk`).
 
 ```bash
 python -m pip install -r requirements.txt
+python launch_gui.py
 ```
 
-Simulation commands and reproducibility instructions will be added after the model's command-line interface is implemented. **This repository does not yet contain a runnable scientific simulation.**
+The GUI has four tabs:
 
-## Reproducibility plan
+1. **Network Explorer:** edit experiment parameters, generate a single election, and step through communication rounds. Green nodes favour state 1; orange nodes favour state 0; node size represents confidence. The histogram shows the distribution of beliefs. Changing a setting requires clicking **Generate election** again.
+2. **Bayesian Agent Inspector:** enter reliability and a prior, then click signal 0 or 1 to see actual BayesianAgent updates and a posterior trajectory.
+3. **Monte Carlo Results:** run paired trials for independent, naïve and source-aware models; compare majority accuracy over rounds with the analytical CJT benchmark. This can take time for large populations or many repetitions.
+4. **Model & Phases:** summary of model assumptions and the six-phase architecture.
 
-Experimental runs should record model version, parameter settings, random seeds, number of Monte Carlo replications, and summary statistics. The independent-voter baseline should be checked against the analytical binomial benchmark before interpreting extensions.
+### Command-line experiments
+
+Run from the repository root:
+
+```bash
+python -m pytest -q
+python -m phase2.agent_inspector
+python -m phase2.compare_phases
+python -m phase5.experiments --n 51 --q 0.6 --rounds 4 --repetitions 300 --network small_world
+python -m phase6.robustness
+```
+
+Outputs are saved under `results/`. Phase 5 supports `--seed`, `--degree`, `--rewiring`, and `--outdir` arguments; run `python -m phase5.experiments --help` for the full list.
+
+## Six-phase structure
+
+| Phase | Directory | Responsibility |
+|---|---|---|
+| 1 — Classical CJT | `phase1/` | Independent Bernoulli voters, majority rule, exact binomial accuracy |
+| 2 — Bayesian agents | `phase2/` | Log-odds updates, paired Phase 1/2 comparison, manual agent inspector |
+| 3 — Networks | `phase3/` | Fixed social graphs: ring, random, small-world, complete, hub, empty |
+| 4 — Evidence exchange | `phase4/` | Evidence provenance, synchronous rounds, three information-handling conditions |
+| 5 — Quantitative analysis | `phase5/` | Monte Carlo aggregation, collective/individual accuracy, correlation, CSV and plots |
+| 6 — Robustness | `phase6/` | Sensitivity sweeps over population, signal accuracy and topology |
+
+All phases share the same core implementation through imports; the code is **not copied six times**.
+
+```text
+condorcet_refactored/
+├── launch_gui.py
+├── ui/
+│   └── app.py
+├── phase1/
+│   └── baseline.py
+├── phase2/
+│   ├── bayesian.py
+│   ├── integrated.py
+│   ├── agent_inspector.py
+│   └── compare_phases.py
+├── phase3/
+│   └── networks.py
+├── phase4/
+│   ├── communication.py
+│   └── simulation.py
+├── phase5/
+│   ├── metrics.py
+│   └── experiments.py
+├── phase6/
+│   └── robustness.py
+├── tests/
+├── requirements.txt
+└── results/
+```
+
+## Model mechanics
+
+Each simulated election samples a hidden binary truth state, then gives each voter a conditionally independent private binary signal of reliability `q`. Agents start with prior 0.5 and update by adding a log-likelihood ratio for each signal:
+
+\[
+L_i(t+1)=L_i(t)+(2s-1)\log\frac{q}{1-q}.
+\]
+
+For `q > 0.5`, one private signal yields the same vote as the classical Bernoulli baseline. Phase 2 verifies this equivalence with paired inputs. Agents vote for their more probable state, with random tie-breaking.
+
+The Phase 4 communication protocol is **synchronous**: each agent sends all evidence known at the beginning of a round to all graph neighbours; messages are applied after the snapshot is built. Source-aware agents update once per evidence ID; naïve agents treat every message as a new observation. Evidence is transmitted truthfully, and the graph is fixed within an election.
+
+### Measurements
+
+- **Collective accuracy:** fraction of simulated elections whose majority decision equals the true state.
+- **Individual accuracy:** fraction of correct individual votes, averaged over agents and trials.
+- **Error correlation:** mean pairwise correlation of correctness indicators across trials (undefined values are reported as NaN).
+- **Mean confidence:** mean posterior probability assigned to each agent's preferred alternative.
+- **Exact CJT reference:** binomial correct-majority probability under independent, homogeneous voting.
+
+One-election plots display beliefs and binary outcomes, **not estimated probabilities of collective correctness**. The latter require repeated Monte Carlo trials.
+
+## Testing and reproducibility
+
+```bash
+python -m pytest -q
+```
+
+Tests cover exact CJT calculations, voting logic, Bayesian updates, equivalence of Phase 1/2 votes on the same signals, network communication, source-awareness, and GUI parameter validation. Fix random seeds for reproducible experiments and compare Monte Carlo estimates with appropriate sampling uncertainty.
+
+## Current limitations
+
+- Stylised binary truth, symmetric signals, fixed network and neutral priors in network experiments.
+- Every agent shares all available evidence with every neighbour each round; no bandwidth limits or strategic misinformation.
+- Naïve agents count all retransmissions as independent; source-aware agents perfectly recognise duplicate evidence IDs.
+- Mean pairwise error correlation does not capture the full joint distribution of votes.
+- Tests establish implementation correctness under chosen rules, not empirical validity or universal CJT robustness.
+
+Next improvements: limited communication, partial provenance recognition, stronger confidence calibration, additional paired experimental controls, and parameter sensitivity analyses.
 
 ## Selected references
 
 - Condorcet, M. de. (1785). *Essai sur l'application de l'analyse à la probabilité des décisions rendues à la pluralité des voix*.
+- List, C., & Goodin, R. E. (2001). Epistemic democracy: Generalizing the Condorcet jury theorem. *Journal of Political Philosophy, 9*(3), 277–306. https://doi.org/10.1111/1467-9760.00128
 - Wallick, R. R. (2012). *Agent-Based Models in Public Choice* (doctoral dissertation), Chapter 3.
 - Hahn, U., von Sydow, M., & Merdes, C. (2019). How communication can make voters choose less well. *Topics in Cognitive Science, 11*(1), 194–206. https://doi.org/10.1111/tops.12401
-- DeMarzo, P. M., Vayanos, D., & Zwiebel, J. (2003). Persuasion bias, social influence, and unidimensional opinions. *The Quarterly Journal of Economics, 118*(3), 909–968. https://doi.org/10.1162/00335530360698469
+- DeMarzo, P. M., Vayanos, D., & Zwiebel, J. (2003). Persuasion bias, social influence, and unidimensional opinions. *Quarterly Journal of Economics, 118*(3), 909–968. https://doi.org/10.1162/00335530360698469
 - Zollman, K. J. S. (2007). The communication structure of epistemic communities. *Philosophy of Science, 74*(5), 574–587. https://doi.org/10.1086/525605
 
 ## License
 
-The proposed code license is MIT; see [LICENSE.md](LICENSE.md). This license does not grant rights to third-party research papers or datasets. Review the license choice and fill in the copyright holder before publishing.
+The original repository proposed the MIT license for code. Carry over the existing `LICENSE.md` from your repository after confirming the copyright holder; third-party articles and datasets are not covered by that license.
