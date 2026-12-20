@@ -2,13 +2,13 @@
 
 An honours thesis research prototype investigating whether the epistemic reliability of majority voting persists when voters communicate and become informationally dependent.
 
-> **Status:** All six planned phases have runnable code and automated checks. The model is a **stylised research prototype**, not an empirically validated account of elections. Numerical results are conditional on the model's assumptions.
+> **Status:** All six planned phases have runnable code and automated checks. The model is a **stylised research prototype**. Numerical results are conditional on the model's assumptions.
 
 ## Research question
 
-**How do different mechanisms of information sharing affect the epistemic reliability of majority voting when the classical independence assumption is relaxed?**
+**How do different mechanisms of information sharing affect the epistemic reliability of majority voting when the independence assumption is relaxed?**
 
-The central comparison is between independent voters, naïve evidence sharing (repeated messages counted again), and source-aware sharing (each evidence ID counted once).
+The central comparison is between independent voters, naive evidence sharing (repeated messages counted again), and source-aware sharing (each evidence ID counted once).
 
 ## Getting started
 
@@ -21,10 +21,10 @@ python launch_gui.py
 
 The GUI has four tabs:
 
-1. **Network Explorer:** edit experiment parameters, generate a single election, and step through communication rounds. Green nodes favour state 1; orange nodes favour state 0; node size represents confidence. The histogram shows the distribution of beliefs. Changing a setting requires clicking **Generate election** again.
+1. **Network Explorer:** edit experiment parameters, generate a single election, and step through communication rounds. Green nodes favour state 1. Orange nodes favour state 0. Node size represents confidence. The histogram shows the distribution of beliefs. Changing a setting requires clicking **Generate election** again.
 2. **Bayesian Agent Inspector:** enter reliability and a prior, then click signal 0 or 1 to see actual BayesianAgent updates and a posterior trajectory.
-3. **Monte Carlo Results:** run paired trials for independent, naïve and source-aware models; compare majority accuracy over rounds with the analytical CJT benchmark. This can take time for large populations or many repetitions.
-4. **Model & Phases:** summary of model assumptions and the six-phase architecture.
+3. **Monte Carlo Results:** run paired trials for independent, naive and source-aware models; compare majority accuracy over rounds with the analytical CJT benchmark. This can take time for large populations or many repetitions.
+4. **Model & Phases:** summary of model assumptions and description of the six-phases I organised this project into.
 
 ### Command-line experiments
 
@@ -40,21 +40,23 @@ python -m phase6.robustness
 
 Outputs are saved under `results/`. Phase 5 supports `--seed`, `--degree`, `--rewiring`, and `--outdir` arguments; run `python -m phase5.experiments --help` for the full list.
 
-## Six-phase structure
+## Six-phases
 
-| Phase | Directory | Responsibility |
-|---|---|---|
-| 1 — Classical CJT | `phase1/` | Independent Bernoulli voters, majority rule, exact binomial accuracy |
-| 2 — Bayesian agents | `phase2/` | Log-odds updates, paired Phase 1/2 comparison, manual agent inspector |
-| 3 — Networks | `phase3/` | Fixed social graphs: ring, random, small-world, complete, hub, empty |
-| 4 — Evidence exchange | `phase4/` | Evidence provenance, synchronous rounds, three information-handling conditions |
-| 5 — Quantitative analysis | `phase5/` | Monte Carlo aggregation, collective/individual accuracy, correlation, CSV and plots |
-| 6 — Robustness | `phase6/` | Sensitivity sweeps over population, signal accuracy and topology |
+This was a deliberate decision as it helped me ensure that each stage worked as expected before developing the next stage and gave me a starting point.
 
-All phases share the same core implementation through imports; the code is **not copied six times**.
+| Phase | Directory | Responsibility                                                                                      |
+|---|---|-----------------------------------------------------------------------------------------------------|
+| 1 — Classical CJT | `phase1/` | Independent voters, majority rule, binomial accuracy                                                |
+| 2 — Bayesian agents | `phase2/` | Log-odds updates, paired Phase 1/2 comparison (check Bayesian vs Bernoulli voters), agent inspector |
+| 3 — Networks | `phase3/` | Create social graphs: ring, random, small-world, complete, hub, empty                               |
+| 4 — Evidence exchange | `phase4/` | Evidence provenance, synchronous rounds, three information-handling conditions                      |
+| 5 — Quantitative analysis | `phase5/` | Monte Carlo aggregation, collective/individual accuracy, correlation, CSV and plots                 |
+| 6 — Robustness | `phase6/` | Sensitivity sweeps over population, signal accuracy and topology                                    |
+
+All phases share the same core implementation through imports, the code is **not copied six times**.
 
 ```text
-condorcet_refactored/
+condorcet/
 ├── launch_gui.py
 ├── ui/
 │   └── app.py
@@ -84,23 +86,21 @@ condorcet_refactored/
 
 Each simulated election samples a hidden binary truth state, then gives each voter a conditionally independent private binary signal of reliability `q`. Agents start with prior 0.5 and update by adding a log-likelihood ratio for each signal:
 
-\[
-L_i(t+1)=L_i(t)+(2s-1)\log\frac{q}{1-q}.
-\]
+```
+Lᵢ(t+1) = Lᵢ(t) + (2s − 1) × ln(q / (1 − q))
+```
 
-For `q > 0.5`, one private signal yields the same vote as the classical Bernoulli baseline. Phase 2 verifies this equivalence with paired inputs. Agents vote for their more probable state, with random tie-breaking.
+For `q > 0.5`, one private signal yields the same vote as the classical Bernoulli baseline. Phase 2 verifies this equivalence with paired inputs. Agents vote for their more probable state, with random tie-breaking. But ties are planned to be avoid altogether by enforcing an odd number of voters
 
-The Phase 4 communication protocol is **synchronous**: each agent sends all evidence known at the beginning of a round to all graph neighbours; messages are applied after the snapshot is built. Source-aware agents update once per evidence ID; naïve agents treat every message as a new observation. Evidence is transmitted truthfully, and the graph is fixed within an election.
+The Phase 4 communication protocol is **synchronous**: each agent sends all evidence known at the beginning of a round to all graph neighbours. Messages are applied after the snapshot is built. Source-aware agents update once per evidence ID. Naive agents treat every message as a new observation. Evidence is transmitted truthfully, and the graph is fixed within an election. This is made to avoid any potential race conditions/async issues.
 
 ### Measurements
 
 - **Collective accuracy:** fraction of simulated elections whose majority decision equals the true state.
-- **Individual accuracy:** fraction of correct individual votes, averaged over agents and trials.
-- **Error correlation:** mean pairwise correlation of correctness indicators across trials (undefined values are reported as NaN).
+- **Individual accuracy:** fraction of correct individual votes.
+- **Error correlation:** mean pairwise correlation of correctness indicators across trials (undefined values are reported as NaN and accounted for in Robustness tests).
 - **Mean confidence:** mean posterior probability assigned to each agent's preferred alternative.
-- **Exact CJT reference:** binomial correct-majority probability under independent, homogeneous voting.
-
-One-election plots display beliefs and binary outcomes, **not estimated probabilities of collective correctness**. The latter require repeated Monte Carlo trials.
+- **Value supposed by CJT:** binomial correct-majority probability under independent voting as posited by Condorset.
 
 ## Testing and reproducibility
 
@@ -110,15 +110,17 @@ python -m pytest -q
 
 Tests cover exact CJT calculations, voting logic, Bayesian updates, equivalence of Phase 1/2 votes on the same signals, network communication, source-awareness, and GUI parameter validation. Fix random seeds for reproducible experiments and compare Monte Carlo estimates with appropriate sampling uncertainty.
 
+Note that these test **do not give the results**, they are meant to test that the code works as intended. You have to go to each phase and run the associated file to generate the results.
+
 ## Current limitations
 
 - Stylised binary truth, symmetric signals, fixed network and neutral priors in network experiments.
 - Every agent shares all available evidence with every neighbour each round; no bandwidth limits or strategic misinformation.
-- Naïve agents count all retransmissions as independent; source-aware agents perfectly recognise duplicate evidence IDs.
+- Naive agents count all retransmissions as independent; source-aware agents perfectly recognise duplicate evidence IDs.
 - Mean pairwise error correlation does not capture the full joint distribution of votes.
-- Tests establish implementation correctness under chosen rules, not empirical validity or universal CJT robustness.
+- Tests establish implementation correctness under chosen rules and does not necessarily establish universal CJT robustness.
 
-Next improvements: limited communication, partial provenance recognition, stronger confidence calibration, additional paired experimental controls, and parameter sensitivity analyses.
+Next improvements: limited communication, partial provenance recognition, stronger confidence calibration, additional paired experimental controls, parameter sensitivity analyses or whatever time permits :P.
 
 ## Selected references
 
