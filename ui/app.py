@@ -314,15 +314,17 @@ class App(tk.Tk):
                 f'{r["error_correlation"]:.3f}', f'{r["mean_confidence"]:.1%}'))
 
     def build_about(self):
-        text = ('PHASE 1 — Classical CJT: exact binomial benchmark and direct votes.\n\n'
-                'PHASE 2 — Bayesian agents: private signals, log-odds updates and equivalence tests.\n\n'
-                'PHASE 3 — Network topologies: ring, small-world, random, hub, complete, empty.\n\n'
-                'PHASE 4 — Synchronous evidence exchange: independent, naive, source-aware.\n\n'
-                'PHASE 5 — Monte Carlo: collective/individual accuracy, error correlation, confidence.\n\n'
-                'PHASE 6 — Robustness: population, reliability and topology sensitivity sweeps.\n\n'
-                'Research caveats: stylised symmetric signals; truthful message transmission; fixed graphs;\n'
-                'source-aware agents perfectly recognise evidence IDs; naive agents count every message.\n'
-                'These are simulation assumptions, not empirical claims about voters.')
+        text = ('PHASE 1 — Implement Classical CJT\n\n'
+                'PHASE 2 — Implement Bayesian agents\n\n'
+                'PHASE 3 — Create Networks based on studied topologies: ring, small-world, random, hub, complete, '
+                'empty.\n\n'
+                'PHASE 4 — Implement Synchronous evidence exchange mechanisms: independent, naive, source-aware.\n\n'
+                'PHASE 5 — Monte Carlo to collect data on: collective/individual accuracy, error correlation, '
+                'confidence.\n\n'
+                'PHASE 6 — Check Robustness: population, reliability and topology sensitivity sweeps.\n\n'
+                'Assumptions: stylised symmetric signals, truthful message transmission, fixed graphs,\n'
+                'source-aware agents perfectly recognise evidence IDs, naive agents count every message.\n'
+                'Note: These are simulation assumptions, not empirical claims about voters.')
         ttk.Label(self.about, text=text, justify='left', font=('Arial', 12), padding=25).pack(anchor='nw')
 
 
